@@ -1,0 +1,707 @@
+
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Vietnam Urban CPI Analysis Report</title>
+        <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+        <style>
+            :root {
+                --header-bg: #8b0000;
+                --header-text: #ffffff;
+                --table-header-bg: #b22222;
+                --bg-color: #f6f6f7;
+                --card-bg: #ffffff;
+                --text-color: #222222;
+                --shadow: 0 4px 12px rgba(0,0,0,0.08);
+                --pos: #9e2a2b;   /* red tone */
+                --neg: #6b705c;   /* grey/olive */
+            }
+            body {
+                font-family: 'Poppins', sans-serif;
+                margin: 0;
+                background-color: var(--bg-color);
+                color: var(--text-color);
+            }
+            .header {
+                background-color: var(--header-bg);
+                color: var(--header-text);
+                padding: 20px 40px;
+                text-align: center;
+            }
+            .header h1 { margin: 0; font-weight: 600; }
+            .container {
+                max-width: 1400px;
+                margin: 30px auto;
+                padding: 0 20px;
+            }
+            .badge {
+                display: inline-block;
+                padding: 2px 8px;
+                border-radius: 999px;
+                font-size: 0.8em;
+                margin-left: 8px;
+                border: 1px solid #ddd;
+                background: #fafafa;
+            }
+            .badge.elevated { background:#ffe5e5; color:#9e2a2b; border-color:#f0b3b3; }
+            .badge.stable { background:#f1f5f3; color:#6b705c; border-color:#cfd5cf; }
+            .badge.cooling { background:#eef7ff; color:#3f3f3f; border-color:#d0e6ff; }
+            .badge.neutral { background:#f8f8f8; color:#666; }
+            .kpi-row {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 16px;
+                margin-bottom: 18px;
+            }
+            .kpi-card {
+                background: linear-gradient(180deg, #ffffff, #fbfbfb);
+                border: 1px solid #eee;
+                border-radius: 12px;
+                padding: 16px 18px;
+                box-shadow: var(--shadow);
+            }
+            .kpi-title { font-weight: 600; color: var(--header-bg); margin-bottom: 6px; }
+            .kpi-value { font-size: 1.4em; font-weight: 600; margin-bottom: 6px; }
+            .kpi-sub { font-size: 0.95em; opacity: 0.9; }
+            .kpi-sub.pos { color: var(--pos); }
+            .kpi-sub.neg { color: var(--neg); }
+            .section-title {
+                font-size: 1.8em;
+                font-weight: 600;
+                margin-bottom: 20px;
+                padding-bottom: 10px;
+                border-bottom: 3px solid var(--table-header-bg);
+                color: var(--header-bg);
+            }
+            .rec-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+                gap: 16px;
+                margin-bottom: 12px;
+            }
+            .rec-card {
+                background: var(--card-bg);
+                border: 1px solid #eee;
+                border-radius: 12px;
+                padding: 14px 16px;
+                box-shadow: var(--shadow);
+            }
+            .rec-title { font-weight: 600; color: var(--header-bg); margin-bottom: 8px; }
+            .rec-meta { margin-bottom: 6px; }
+            .rec-list { margin: 0; padding-left: 20px; }
+            .rec-list li { margin: 4px 0; }
+            .chip { display:inline-block; padding:2px 8px; border-radius:8px; font-size:0.8em; background:#f3f3f3; border:1px solid #e5e5e5; margin-right:6px; }
+            .chip.up { background:#ffe5e5; color:#9e2a2b; border-color:#f0b3b3; }
+            .chip.down { background:#eef7ff; color:#3f3f3f; border-color:#d0e6ff; }
+            .chip.flat { background:#f8f8f8; color:#666; }
+            .chip.vol-high { background:#ffe5e5; color:#9e2a2b; border-color:#f0b3b3; }
+            .chip.vol-med { background:#fff6e5; color:#9e6c2a; border-color:#f3deb3; }
+            .chip.vol-low { background:#f1f5f3; color:#6b705c; border-color:#cfd5cf; }
+            .tag { display:inline-block; padding:1px 6px; font-size:0.75em; border-radius:6px; margin-left:4px; border:1px solid #eee; }
+            .tag.acc { background:#fff6f6; color:#9e2a2b; border-color:#f0b3b3; }
+            .grid-container {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+                gap: 25px;
+            }
+            /* Latest prices section */
+            .latest-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+                gap: 18px;
+                margin-bottom: 16px;
+            }
+            .city-block {
+                background: var(--card-bg);
+                border: 1px solid #eee;
+                border-radius: 12px;
+                box-shadow: var(--shadow);
+                padding: 14px 16px;
+            }
+            .city-title {
+                font-weight: 600;
+                color: var(--header-bg);
+                margin-bottom: 10px;
+                display:flex; align-items:center; justify-content:space-between;
+            }
+            .price-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 10px;
+            }
+            .price-card {
+                border: 1px solid #eee;
+                border-radius: 10px;
+                padding: 10px 12px;
+                background: #fff;
+            }
+            .price-card .cat { font-size: 0.9em; color:#666; margin-bottom: 4px; }
+            .price-card .item { font-weight:600; color:#333; margin-bottom: 2px; }
+            .price-card .val { font-variant-numeric: tabular-nums; color:#111; }
+            .dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+            .chart-container {
+                background: var(--card-bg);
+                padding: 20px;
+                border-radius: 12px;
+                box-shadow: var(--shadow);
+                transition: transform 0.2s ease-in-out;
+            }
+            .chart-container:hover { transform: translateY(-5px); }
+            .full-width { grid-column: 1 / -1; }
+            .tabs { display:flex; gap:8px; margin-bottom: 12px; }
+            .tab-button {
+                padding: 16px 32px;
+                border: 1px solid #eee;
+                background: #fff;
+                border-radius: 8px;
+                cursor: pointer;
+            }
+            .tab-button.active {
+                background: var(--table-header-bg);
+                color: #fff;
+                border-color: var(--table-header-bg);
+            }
+            .styled-table {
+                border-collapse: collapse;
+                width: 100%;
+                box-shadow: var(--shadow);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            .styled-table thead tr {
+                background-color: var(--table-header-bg);
+                color: #ffffff;
+                text-align: left;
+                font-weight: 600;
+            }
+            .styled-table th, .styled-table td { padding: 15px 20px; }
+            .styled-table tbody tr { border-bottom: 1px solid #dddddd; }
+            .styled-table tbody tr:nth-of-type(even) { background-color: #f7f7f7; }
+            .styled-table tbody tr:last-of-type { border-bottom: 2px solid var(--table-header-bg); }
+            .footer {
+                text-align: center;
+                margin-top: 40px;
+                padding: 20px;
+                font-size: 0.9em;
+                color: #777;
+            }
+        </style>
+    </head>
+    <body>
+        <header class="header">
+            <h1>Vietnam Urban CPI Analysis Report</h1>
+        </header>
+        
+        <main class="container">
+            
+        <div class="tabs">
+            <button class="tab-button active" data-tab="monthly">Monthly</button>
+            <button class="tab-button" data-tab="weekly">Weekly</button>
+        </div>
+        
+            
+            <section id="tab-monthly" class="tab-pane">
+            <h2 class="section-title">Key Metrics Overview</h2>
+            <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-title">Hanoi</div>
+            <div class="kpi-value">CPI 104.52</div>
+            <div class="kpi-sub pos">MoM 1.20%
+            </div>
+            <div class="kpi-sub neg">YoY 
+            </div>
+        </div>
+        
+        <div class="kpi-card">
+            <div class="kpi-title">HCMC</div>
+            <div class="kpi-value">CPI 104.97</div>
+            <div class="kpi-sub pos">MoM 0.73%
+            </div>
+            <div class="kpi-sub neg">YoY 
+            </div>
+        </div>
+        </div>
+            <div class="chart-container full-width">
+                <table class="dataframe styled-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Date</th>
+      <th>CPI (Hanoi)</th>
+      <th>CPI (HCMC)</th>
+      <th>MoM Hanoi %</th>
+      <th>YoY Hanoi %</th>
+      <th>MoM HCMC %</th>
+      <th>YoY HCMC %</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2025-07-31</td>
+      <td>100.00</td>
+      <td>100.00</td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-08-31</td>
+      <td>101.14</td>
+      <td>102.44</td>
+      <td>1.14</td>
+      <td>NaN</td>
+      <td>2.44</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-09-30</td>
+      <td>103.28</td>
+      <td>104.22</td>
+      <td>2.12</td>
+      <td>NaN</td>
+      <td>1.74</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-10-31</td>
+      <td>104.52</td>
+      <td>104.97</td>
+      <td>1.20</td>
+      <td>NaN</td>
+      <td>0.73</td>
+      <td>NaN</td>
+    </tr>
+  </tbody>
+</table>
+            </div>
+
+            <h2 class="section-title">Current Basket Prices</h2>
+            <div class="latest-grid">
+        <div class="city-block">
+            <div class="city-title">
+                <div><span class="dot" style="background:#9e2a2b"></span>Hanoi</div>
+                <div style="opacity:0.8; font-size:0.9em;">Oct 2025</div>
+            </div>
+            <div class="price-grid">
+                <div class="price-card">
+                    <div class="cat">Beverages & Tobacco</div>
+                    <div class="item">Bia Saigon</div>
+                    <div class="val">₫14.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Culture & Entertainment</div>
+                    <div class="item">Movie Ticket</div>
+                    <div class="val">₫125.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Education</div>
+                    <div class="item">Notebook</div>
+                    <div class="val">₫12.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Food & Catering</div>
+                    <div class="item">Pho Bo</div>
+                    <div class="val">₫68.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Garments & Footwear</div>
+                    <div class="item">T-Shirt</div>
+                    <div class="val">₫240.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Household Items</div>
+                    <div class="item">Dish Soap</div>
+                    <div class="val">₫24.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Housing & Utilities</div>
+                    <div class="item">Electricity kWh</div>
+                    <div class="val">₫2.020</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Medicine</div>
+                    <div class="item">Panadol Box</div>
+                    <div class="val">₫16.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Other Services</div>
+                    <div class="item">Haircut</div>
+                    <div class="val">₫100.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Transport</div>
+                    <div class="item">Petrol RON95</div>
+                    <div class="val">₫27.800</div>
+                </div>
+                </div>
+        </div>
+        
+        <div class="city-block">
+            <div class="city-title">
+                <div><span class="dot" style="background:#6b705c"></span>HCMC</div>
+                <div style="opacity:0.8; font-size:0.9em;">Oct 2025</div>
+            </div>
+            <div class="price-grid">
+                <div class="price-card">
+                    <div class="cat">Beverages & Tobacco</div>
+                    <div class="item">Bia Ha Noi</div>
+                    <div class="val">₫13.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Culture & Entertainment</div>
+                    <div class="item">Movie Ticket</div>
+                    <div class="val">₫120.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Education</div>
+                    <div class="item">Notebook</div>
+                    <div class="val">₫11.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Food & Catering</div>
+                    <div class="item">Pho Bo</div>
+                    <div class="val">₫58.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Garments & Footwear</div>
+                    <div class="item">T-Shirt</div>
+                    <div class="val">₫215.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Household Items</div>
+                    <div class="item">Dish Soap</div>
+                    <div class="val">₫23.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Housing & Utilities</div>
+                    <div class="item">Electricity kWh</div>
+                    <div class="val">₫1.900</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Medicine</div>
+                    <div class="item">Panadol Box</div>
+                    <div class="val">₫16.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Other Services</div>
+                    <div class="item">Haircut</div>
+                    <div class="val">₫85.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Transport</div>
+                    <div class="item">Petrol RON95</div>
+                    <div class="val">₫27.200</div>
+                </div>
+                </div>
+        </div>
+        </div>
+
+            <h2 class="section-title">Recommendations</h2>
+            <div class="rec-grid">
+        <div class="rec-card">
+            <div class="rec-title">Hanoi <span class="badge elevated">Elevated</span></div>
+            <div class="rec-meta"><span class="chip flat">Sideways</span> <span class="chip vol-med">Vol: 0.55</span></div>
+            <ul class="rec-list"><li>Elevated MoM: prioritize top pressure categories.</li><li>Top pressure: Food & Catering (+0.52pp), Housing & Utilities (+0.28pp), Education (+0.21pp) <span class="tag acc">accelerating</span>.</li><li>Offsetting relief: Transport (-0.06pp).</li></ul>
+        </div>
+        
+        <div class="rec-card">
+            <div class="rec-title">HCMC <span class="badge stable">Moderate</span></div>
+            <div class="rec-meta"><span class="chip down">Downtrend</span> <span class="chip vol-med">Vol: 0.86</span></div>
+            <ul class="rec-list"><li>Moderate MoM: monitor and coordinate with suppliers.</li><li>Top pressure: Housing & Utilities (+0.34pp), Education (+0.18pp) <span class="tag acc">accelerating</span>, Culture & Entertainment (+0.17pp).</li><li>Offsetting relief: Transport (-0.12pp).</li></ul>
+        </div>
+        </div>
+            
+            <h2 class="section-title">Visual Analysis</h2>
+            <div class="grid-container">
+                <div class="chart-container full-width">
+                    <div>                            <div id="70012ab9-d73b-4fe4-aef7-7d984f9247a2" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("70012ab9-d73b-4fe4-aef7-7d984f9247a2")) {                    Plotly.newPlot(                        "70012ab9-d73b-4fe4-aef7-7d984f9247a2",                        [{"line":{"color":"#9e2a2b","width":2.5},"marker":{"color":"#9e2a2b","size":7},"mode":"lines+markers","name":"Hanoi CPI","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAAWUDfkLoXt0hZQDjU+dG20VlAOpXrHSohWkA="},"type":"scatter"},{"line":{"color":"#6b705c","width":2.5},"marker":{"color":"#6b705c","size":7},"mode":"lines+markers","name":"HCMC CPI","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAAWUBubyUR+5tZQLoCGuTNDVpAkdRpsTY+WkA="},"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eCPI Trend Comparison\u003c\u002fb\u003e (Base Period = 100)"},"font":{"color":"#222222"},"xaxis":{"title":{"text":"Date"},"gridcolor":"#e5e5e5","zeroline":false},"yaxis":{"title":{"text":"CPI Value"},"gridcolor":"#e5e5e5","zeroline":false},"margin":{"l":40,"r":20,"t":50,"b":40},"legend":{"title":{"text":"City"}},"paper_bgcolor":"#ffffff","plot_bgcolor":"#ffffff"},                        {"responsive": true}                    )                };            </script>        </div>
+                </div>
+                <div class="chart-container full-width">
+                    <div>                            <div id="7f75ee8c-6381-4d4c-b7a6-33efc57819f0" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("7f75ee8c-6381-4d4c-b7a6-33efc57819f0")) {                    Plotly.newPlot(                        "7f75ee8c-6381-4d4c-b7a6-33efc57819f0",                        [{"marker":{"color":"#9e2a2b"},"name":"Hanoi MoM","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAA+H+oN6TuxS3yP\u002fbAUUq37gBAnGFC83078z8="},"type":"bar","xaxis":"x","yaxis":"y"},{"line":{"color":"#9e2a2b","width":2.5},"mode":"lines+markers","name":"Hanoi YoY","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAA+H8AAAAAAAD4fwAAAAAAAPh\u002fAAAAAAAA+H8="},"type":"scatter","xaxis":"x2","yaxis":"y2"},{"marker":{"color":"#6b705c"},"name":"HCMC MoM","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAA+H\u002fI7a0kYn8DQDBjwCljx\u002fs\u002f4En2JL855z8="},"type":"bar","xaxis":"x","yaxis":"y"},{"line":{"color":"#6b705c","width":2.5},"mode":"lines+markers","name":"HCMC YoY","x":["2025-07-31T00:00:00","2025-08-31T00:00:00","2025-09-30T00:00:00","2025-10-31T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAA+H8AAAAAAAD4fwAAAAAAAPh\u002fAAAAAAAA+H8="},"type":"scatter","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"#e5e5e5"},"yaxis":{"anchor":"x","domain":[0.575,1.0],"title":{"text":"MoM Inflation %"},"gridcolor":"#e5e5e5"},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"#e5e5e5"},"yaxis2":{"anchor":"x2","domain":[0.0,0.425],"title":{"text":"YoY Inflation %"},"gridcolor":"#e5e5e5"},"title":{"text":"\u003cb\u003eInflation Rate Analysis\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":40,"r":20,"t":50,"b":40},"legend":{"title":{"text":"Metric"}},"paper_bgcolor":"#ffffff","plot_bgcolor":"#ffffff","bargap":0.3},                        {"responsive": true}                    )                };            </script>        </div>
+                </div>
+                <div class="chart-container"><div>                            <div id="8c86378b-4cb7-40e6-b473-fdf676a088f6" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("8c86378b-4cb7-40e6-b473-fdf676a088f6")) {                    Plotly.newPlot(                        "8c86378b-4cb7-40e6-b473-fdf676a088f6",                        [{"hole":0.45,"hovertemplate":"\u003cb\u003e%{label}\u003c\u002fb\u003e\u003cbr\u003eContribution: %{value:.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","labels":["Food & Catering","Housing & Utilities","Education","Other Services","Garments & Footwear","Transport"],"marker":{"colors":["#7f1d1d","#9f2222","#b82828","#cf3a3a","#e25555","#3f3f3f"]},"values":{"dtype":"f8","bdata":"n6QHKme34D9hUrgehevRP7mqqqqqqso\u002fWEN5DeU1xD9R1Hc26ju7P0AHdVAHdbC\u002f"},"type":"pie","textfont":{"size":12},"textinfo":"percent+label","textposition":"inside"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eInflation Drivers for Hanoi\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":20,"r":20,"t":50,"b":20},"paper_bgcolor":"#ffffff","showlegend":false},                        {"responsive": true}                    )                };            </script>        </div></div><div class="chart-container"><div>                            <div id="7d388bd9-4ca9-4579-8e5a-709fe8a75def" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("7d388bd9-4ca9-4579-8e5a-709fe8a75def")) {                    Plotly.newPlot(                        "7d388bd9-4ca9-4579-8e5a-709fe8a75def",                        [{"hole":0.45,"hovertemplate":"\u003cb\u003e%{label}\u003c\u002fb\u003e\u003cbr\u003eContribution: %{value:.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","labels":["Housing & Utilities","Education","Culture & Entertainment","Household Items","Medicine","Transport"],"marker":{"colors":["#7f1d1d","#9f2222","#b82828","#cf3a3a","#e25555","#3f3f3f"]},"values":{"dtype":"f8","bdata":"ABCTK4jJ1T8gF1100UXHP2AhC1nIQsY\u002fgCELWchCtj+AEEIIIYSwP5gehetRuL6\u002f"},"type":"pie","textfont":{"size":12},"textinfo":"percent+label","textposition":"inside"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eInflation Drivers for HCMC\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":20,"r":20,"t":50,"b":20},"paper_bgcolor":"#ffffff","showlegend":false},                        {"responsive": true}                    )                };            </script>        </div></div>
+            </div>
+            </section>
+
+            
+        <section id="tab-weekly" class="tab-pane" style="display:none;">
+            <h2 class="section-title">Key Metrics Overview (Weekly)</h2>
+            <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-title">Hanoi</div>
+            <div class="kpi-value">CPI 106.83</div>
+            <div class="kpi-sub pos">WoW 0.29%
+            </div>
+        </div>
+        
+        <div class="kpi-card">
+            <div class="kpi-title">HCMC</div>
+            <div class="kpi-value">CPI 105.56</div>
+            <div class="kpi-sub pos">WoW 0.37%
+            </div>
+        </div>
+        </div>
+            <div class="chart-container full-width"><table class="dataframe styled-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Date</th>
+      <th>CPI (Hanoi)</th>
+      <th>CPI (HCMC)</th>
+      <th>MoM Hanoi %</th>
+      <th>YoY Hanoi %</th>
+      <th>MoM HCMC %</th>
+      <th>YoY HCMC %</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2025-11-07</td>
+      <td>105.72</td>
+      <td>104.66</td>
+      <td>5.72</td>
+      <td>NaN</td>
+      <td>4.66</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-11-14</td>
+      <td>106.14</td>
+      <td>104.88</td>
+      <td>0.40</td>
+      <td>NaN</td>
+      <td>0.22</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-11-21</td>
+      <td>106.51</td>
+      <td>105.16</td>
+      <td>0.35</td>
+      <td>NaN</td>
+      <td>0.27</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <td>2025-11-28</td>
+      <td>106.83</td>
+      <td>105.56</td>
+      <td>0.29</td>
+      <td>NaN</td>
+      <td>0.37</td>
+      <td>NaN</td>
+    </tr>
+  </tbody>
+</table></div>
+
+            <h2 class="section-title">Current Basket Prices</h2>
+            <div class="latest-grid">
+        <div class="city-block">
+            <div class="city-title">
+                <div><span class="dot" style="background:#9e2a2b"></span>Hanoi</div>
+                <div style="opacity:0.8; font-size:0.9em;">Nov 2025</div>
+            </div>
+            <div class="price-grid">
+                <div class="price-card">
+                    <div class="cat">Beverages & Tobacco</div>
+                    <div class="item">Bia Ha Noi</div>
+                    <div class="val">₫13.200</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Culture & Entertainment</div>
+                    <div class="item">Movie Ticket</div>
+                    <div class="val">₫121.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Education</div>
+                    <div class="item">Notebook</div>
+                    <div class="val">₫11.600</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Food & Catering</div>
+                    <div class="item">Pho Bo</div>
+                    <div class="val">₫59.500</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Garments & Footwear</div>
+                    <div class="item">T-Shirt</div>
+                    <div class="val">₫217.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Household Items</div>
+                    <div class="item">Dish Soap</div>
+                    <div class="val">₫23.800</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Housing & Utilities</div>
+                    <div class="item">Electricity kWh</div>
+                    <div class="val">₫1.910</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Medicine</div>
+                    <div class="item">Panadol Box</div>
+                    <div class="val">₫16.200</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Other Services</div>
+                    <div class="item">Haircut</div>
+                    <div class="val">₫86.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Transport</div>
+                    <div class="item">Petrol RON95</div>
+                    <div class="val">₫27.650</div>
+                </div>
+                </div>
+        </div>
+        
+        <div class="city-block">
+            <div class="city-title">
+                <div><span class="dot" style="background:#6b705c"></span>HCMC</div>
+                <div style="opacity:0.8; font-size:0.9em;">Nov 2025</div>
+            </div>
+            <div class="price-grid">
+                <div class="price-card">
+                    <div class="cat">Beverages & Tobacco</div>
+                    <div class="item">Bia Saigon</div>
+                    <div class="val">₫14.200</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Culture & Entertainment</div>
+                    <div class="item">Movie Ticket</div>
+                    <div class="val">₫126.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Education</div>
+                    <div class="item">Notebook</div>
+                    <div class="val">₫12.600</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Food & Catering</div>
+                    <div class="item">Pho Bo</div>
+                    <div class="val">₫69.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Garments & Footwear</div>
+                    <div class="item">T-Shirt</div>
+                    <div class="val">₫241.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Household Items</div>
+                    <div class="item">Dish Soap</div>
+                    <div class="val">₫24.700</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Housing & Utilities</div>
+                    <div class="item">Electricity kWh</div>
+                    <div class="val">₫2.040</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Medicine</div>
+                    <div class="item">Panadol Box</div>
+                    <div class="val">₫16.600</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Other Services</div>
+                    <div class="item">Haircut</div>
+                    <div class="val">₫101.000</div>
+                </div>
+                
+                <div class="price-card">
+                    <div class="cat">Transport</div>
+                    <div class="item">Petrol RON95</div>
+                    <div class="val">₫28.150</div>
+                </div>
+                </div>
+        </div>
+        </div>
+
+            <h2 class="section-title">Recommendations</h2>
+            <div class="rec-grid">
+        <div class="rec-card">
+            <div class="rec-title">Hanoi <span class="badge stable">Moderate</span></div>
+            <div class="rec-meta"><span class="chip down">Downtrend</span> <span class="chip vol-low">Vol: 0.05</span></div>
+            <ul class="rec-list"><li>Moderate MoM: monitor and coordinate with suppliers.</li><li>Top pressure: Food & Catering (+0.18pp), Transport (+0.05pp) <span class="tag acc">accelerating</span>, Medicine (+0.03pp) <span class="tag acc">accelerating</span>.</li></ul>
+        </div>
+        
+        <div class="rec-card">
+            <div class="rec-title">HCMC <span class="badge stable">Moderate</span></div>
+            <div class="rec-meta"><span class="chip up">Uptrend</span> <span class="chip vol-low">Vol: 0.08</span></div>
+            <ul class="rec-list"><li>Moderate MoM: monitor and coordinate with suppliers.</li><li>Top pressure: Food & Catering (+0.20pp), Housing & Utilities (+0.16pp), Transport (+0.02pp).</li></ul>
+        </div>
+        </div>
+
+            <h2 class="section-title">Visual Analysis</h2>
+            <div class="grid-container">
+                <div class="chart-container full-width"><div>                            <div id="0baf9eaa-9546-42de-ac67-b2a1beac2656" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("0baf9eaa-9546-42de-ac67-b2a1beac2656")) {                    Plotly.newPlot(                        "0baf9eaa-9546-42de-ac67-b2a1beac2656",                        [{"line":{"color":"#9e2a2b","width":2.5},"marker":{"color":"#9e2a2b","size":7},"mode":"lines+markers","name":"Hanoi CPI","x":["2025-11-07T00:00:00","2025-11-14T00:00:00","2025-11-21T00:00:00","2025-11-28T00:00:00"],"y":{"dtype":"f8","bdata":"QY5Nt\u002f1tWkDcihKOH4laQHzSuQrvoFpAJAGN4Ne0WkA="},"type":"scatter"},{"line":{"color":"#6b705c","width":2.5},"marker":{"color":"#6b705c","size":7},"mode":"lines+markers","name":"HCMC CPI","x":["2025-11-07T00:00:00","2025-11-14T00:00:00","2025-11-21T00:00:00","2025-11-28T00:00:00"],"y":{"dtype":"f8","bdata":"JggYXO4pWkCsgwbMiDhaQIAeslCFSlpAlRTIDb5jWkA="},"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eCPI Trend Comparison\u003c\u002fb\u003e (Base Period = 100)"},"font":{"color":"#222222"},"xaxis":{"title":{"text":"Date"},"gridcolor":"#e5e5e5","zeroline":false},"yaxis":{"title":{"text":"CPI Value"},"gridcolor":"#e5e5e5","zeroline":false},"margin":{"l":40,"r":20,"t":50,"b":40},"legend":{"title":{"text":"City"}},"paper_bgcolor":"#ffffff","plot_bgcolor":"#ffffff"},                        {"responsive": true}                    )                };            </script>        </div></div>
+                <div class="chart-container full-width"><div>                            <div id="ecd4eda9-91ba-47b1-9f2f-1b35d26c52e8" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("ecd4eda9-91ba-47b1-9f2f-1b35d26c52e8")) {                    Plotly.newPlot(                        "ecd4eda9-91ba-47b1-9f2f-1b35d26c52e8",                        [{"marker":{"color":"#9e2a2b"},"name":"Hanoi WoW","x":["2025-11-07T00:00:00","2025-11-14T00:00:00","2025-11-21T00:00:00","2025-11-28T00:00:00"],"y":{"dtype":"f8","bdata":"FeTYdNvfFkBw5u+QHqrZP3AIyoW8btY\u002fYAy98hqx0j8="},"type":"bar"},{"marker":{"color":"#6b705c"},"name":"HCMC WoW","x":["2025-11-07T00:00:00","2025-11-14T00:00:00","2025-11-21T00:00:00","2025-11-28T00:00:00"],"y":{"dtype":"f8","bdata":"Y4KAweWeEkBAYomOS+jLPxD8GPohJtE\u002fQNVppan71z8="},"type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eWeekly Inflation (WoW)\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":40,"r":20,"t":50,"b":40},"xaxis":{"title":{"text":"Week"},"gridcolor":"#e5e5e5"},"yaxis":{"title":{"text":"WoW Inflation %"},"gridcolor":"#e5e5e5"},"paper_bgcolor":"#ffffff","plot_bgcolor":"#ffffff","bargap":0.3},                        {"responsive": true}                    )                };            </script>        </div></div>
+                <div class="chart-container"><div>                            <div id="67652fa5-297c-430e-9f5b-8172398ef50c" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("67652fa5-297c-430e-9f5b-8172398ef50c")) {                    Plotly.newPlot(                        "67652fa5-297c-430e-9f5b-8172398ef50c",                        [{"hole":0.45,"hovertemplate":"\u003cb\u003e%{label}\u003c\u002fb\u003e\u003cbr\u003eContribution: %{value:.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","labels":["Food & Catering","Transport","Medicine","Garments & Footwear","Household Items"],"marker":{"colors":["#7f1d1d","#9f2222","#b82828","#cf3a3a","#e25555"]},"values":{"dtype":"f8","bdata":"H+sGU+Szxj\u002fAGCeScSKpPwGamZmZmZk\u002fAHwJ7SW0lz8AzQoOX0iRPw=="},"type":"pie","textfont":{"size":12},"textinfo":"percent+label","textposition":"inside"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eInflation Drivers for Hanoi\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":20,"r":20,"t":50,"b":20},"paper_bgcolor":"#ffffff","showlegend":false},                        {"responsive": true}                    )                };            </script>        </div></div><div class="chart-container"><div>                            <div id="888c4491-69ce-4c60-9fea-52b8dc2d24e3" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("888c4491-69ce-4c60-9fea-52b8dc2d24e3")) {                    Plotly.newPlot(                        "888c4491-69ce-4c60-9fea-52b8dc2d24e3",                        [{"hole":0.45,"hovertemplate":"\u003cb\u003e%{label}\u003c\u002fb\u003e\u003cbr\u003eContribution: %{value:.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","labels":["Food & Catering","Housing & Utilities","Transport"],"marker":{"colors":["#7f1d1d","#9f2222","#b82828"]},"values":{"dtype":"f8","bdata":"8PNvpkdgyT8AH9UlZi3EP0B\u002fvbDuCpQ\u002f"},"type":"pie","textfont":{"size":12},"textinfo":"percent+label","textposition":"inside"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"text":"\u003cb\u003eInflation Drivers for HCMC\u003c\u002fb\u003e"},"font":{"color":"#222222"},"margin":{"l":20,"r":20,"t":50,"b":20},"paper_bgcolor":"#ffffff","showlegend":false},                        {"responsive": true}                    )                };            </script>        </div></div>
+            </div>
+        </section>
+        
+        </main>
+
+        <footer class="footer">
+            Report generated on 2025-09-10 02:06:41
+        </footer>
+        <script>
+            (function() {
+                const buttons = document.querySelectorAll('.tab-button');
+                const monthlyPane = document.getElementById('tab-monthly');
+                const weeklyPane = document.getElementById('tab-weekly');
+                buttons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        buttons.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        const tab = btn.getAttribute('data-tab');
+                        if (tab === 'weekly') {
+                            if (weeklyPane) weeklyPane.style.display = '';
+                            monthlyPane.style.display = 'none';
+                        } else {
+                            monthlyPane.style.display = '';
+                            if (weeklyPane) weeklyPane.style.display = 'none';
+                        }
+                    });
+                });
+            })();
+        </script>
+    </body>
+    </html>
+    
